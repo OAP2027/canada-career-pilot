@@ -20,18 +20,11 @@ function showAuth(message) {
 }
 
 async function init() {
-  // Load the public Supabase settings from the Vercel serverless endpoint.
-  // This is required because config.js intentionally contains no credentials.
   if (!config.supabaseUrl || !config.supabaseAnonKey) {
     try {
       const response = await fetch('/api/config', { cache: 'no-store' });
-      if (response.ok) {
-        const serverConfig = await response.json();
-        config = { ...config, ...serverConfig };
-      }
-    } catch (error) {
-      console.error('Could not load Supabase configuration:', error);
-    }
+      if (response.ok) config = { ...config, ...(await response.json()) };
+    } catch (error) { console.error('Could not load Supabase configuration:', error); }
   }
   if (!config.supabaseUrl || !config.supabaseAnonKey) {
     showAuth('Supabase settings could not be loaded. Check the /api/config endpoint and Vercel environment variables.');
@@ -43,9 +36,7 @@ async function init() {
     try {
       const supabaseModule = await import('https://esm.sh/@supabase/supabase-js@2');
       createClient = supabaseModule.createClient;
-    } catch (error) {
-      supabaseLoadError = String(error?.message || error);
-    }
+    } catch (error) { supabaseLoadError = String(error?.message || error); }
   }
   if (createClient) {
     supabase = createClient(config.supabaseUrl, config.supabaseAnonKey);
@@ -84,21 +75,22 @@ document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', (
   $('tab-' + btn.dataset.tab).classList.remove('hidden');
 }));
 $('search-jobs').addEventListener('click', async () => {
-  $('search-status').textContent = 'Checking configured job provider…';
-  $('job-results').innerHTML = '<div class="empty-icon">⌕</div><h3>Connecting to job search</h3><p>Live provider credentials are not yet configured.</p>';
+  $('search-status').textContent = 'Searching configured job sources…';
+  $('job-results').innerHTML = '<div class="empty-icon">⌕</div><h3>Searching finance leadership roles</h3><p>Checking available job feeds.</p>';
   try {
-    const params = new URLSearchParams({ what: $('keywords').value, where: $('location').value, salary: $('salary').value, max_days_old: $('age').value });
+    const selectedRoles = [...document.querySelectorAll('.role-picks input[type="checkbox"]:checked')].map(x => x.value);
+    const params = new URLSearchParams({ what: $('keywords').value, where: $('location').value, salary: $('salary').value, max_days_old: $('age').value, roles: selectedRoles.join('|') });
     const response = await fetch('/api/jobs?' + params.toString());
     const result = await response.json();
     if (!response.ok) throw new Error(result.message || 'Job provider is not configured.');
     const jobs = result.jobs || [];
-    $('result-count').textContent = `${jobs.length} jobs`;
-    $('search-status').textContent = `Source: ${result.source || 'Configured provider'}`;
-    $('job-results').innerHTML = jobs.length ? jobs.map(job => `<article class="job-row"><h3>${escapeHtml(job.title)}</h3><p>${escapeHtml(job.company)} · ${escapeHtml(job.location)}</p><p>${job.salary_min ? 'CAD ' + Number(job.salary_min).toLocaleString() : 'Salary undisclosed'}</p><a href="${safeUrl(job.url)}" target="_blank" rel="noopener">View employer posting</a></article>`).join('') : '<div class="empty"><h3>No matching jobs found</h3><p>Try broadening your search or reviewing undisclosed-salary roles.</p></div>';
+    $('result-count').textContent = `${jobs.length} matching jobs`;
+    $('search-status').textContent = `Source: ${result.source || 'Configured provider'} · ${result.note || 'Role-relevant results'}`;
+    $('job-results').innerHTML = jobs.length ? jobs.map(job => `<article class="job-row"><h3>${escapeHtml(job.title)}</h3><p>${escapeHtml(job.company)} · ${escapeHtml(job.location)}</p><p>${job.salary_min ? 'CAD ' + Number(job.salary_min).toLocaleString() : 'Salary undisclosed'}${job.salary_max ? ' – CAD ' + Number(job.salary_max).toLocaleString() : ''}</p><p class="muted small">${escapeHtml(job.source || '')}${job.created ? ' · ' + escapeHtml(new Date(job.created).toLocaleDateString()) : ''}</p><a href="${safeUrl(job.url)}" target="_blank" rel="noopener">View employer posting</a></article>`).join('') : '<div class="empty"><h3>No matching leadership jobs found</h3><p>No results matched the selected senior finance titles. Try a longer posting window or review the role selections.</p></div>';
   } catch (err) {
     $('result-count').textContent = 'Not connected';
     $('search-status').textContent = err.message;
-    $('job-results').innerHTML = `<div class="empty"><h3>Live job search is not configured yet</h3><p>${escapeHtml(err.message)}</p><p>Configure the provider credentials in Vercel to enable live results.</p></div>`;
+    $('job-results').innerHTML = `<div class="empty"><h3>Live job search could not complete</h3><p>${escapeHtml(err.message)}</p></div>`;
   }
 });
 $('add-application').addEventListener('click', () => {
