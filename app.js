@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 let supabase = null;
 let currentUser = null;
 let config = window.CANADA_CAREER_PILOT_CONFIG || {};
+let supabaseLoadError = '';
 
 function showWorkspace(user) {
   currentUser = user;
@@ -32,8 +33,22 @@ async function init() {
       console.error('Could not load Supabase configuration:', error);
     }
   }
-  if (config.supabaseUrl && config.supabaseAnonKey && window.supabase?.createClient) {
-    supabase = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+  if (!config.supabaseUrl || !config.supabaseAnonKey) {
+    showAuth('Supabase settings could not be loaded. Check the /api/config endpoint and Vercel environment variables.');
+    $('supabase-status').textContent = 'Configuration missing';
+    return;
+  }
+  let createClient = window.supabase?.createClient;
+  if (!createClient) {
+    try {
+      const supabaseModule = await import('https://esm.sh/@supabase/supabase-js@2');
+      createClient = supabaseModule.createClient;
+    } catch (error) {
+      supabaseLoadError = String(error?.message || error);
+    }
+  }
+  if (createClient) {
+    supabase = createClient(config.supabaseUrl, config.supabaseAnonKey);
     $('supabase-status').textContent = 'Configured';
     $('supabase-status').classList.remove('warning');
     $('supabase-status').classList.add('success');
@@ -42,7 +57,8 @@ async function init() {
     supabase.auth.onAuthStateChange((_event, session) => session?.user ? showWorkspace(session.user) : showAuth('Please sign in to continue.'));
     $('auth-message').textContent = 'Sign in with your private workspace account.';
   } else {
-    showAuth('Supabase is not connected yet. The application shell is deployed, but authentication must be configured before workspace access.');
+    $('supabase-status').textContent = 'Library failed to load';
+    showAuth('Supabase settings loaded, but the Supabase JavaScript library did not load. ' + (supabaseLoadError || 'Check browser network access.'));
   }
 }
 
