@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 let supabase = null;
 let currentUser = null;
-const config = window.CANADA_CAREER_PILOT_CONFIG || {};
+let config = window.CANADA_CAREER_PILOT_CONFIG || {};
 
 function showWorkspace(user) {
   currentUser = user;
@@ -19,6 +19,19 @@ function showAuth(message) {
 }
 
 async function init() {
+  // Load the public Supabase settings from the Vercel serverless endpoint.
+  // This is required because config.js intentionally contains no credentials.
+  if (!config.supabaseUrl || !config.supabaseAnonKey) {
+    try {
+      const response = await fetch('/api/config', { cache: 'no-store' });
+      if (response.ok) {
+        const serverConfig = await response.json();
+        config = { ...config, ...serverConfig };
+      }
+    } catch (error) {
+      console.error('Could not load Supabase configuration:', error);
+    }
+  }
   if (config.supabaseUrl && config.supabaseAnonKey && window.supabase?.createClient) {
     supabase = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
     $('supabase-status').textContent = 'Configured';
