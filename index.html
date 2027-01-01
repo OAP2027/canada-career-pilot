@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#10243a" />
+  <title>CanadaCareerPilot</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/config.js"></script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar"><div class="brand"><span class="brand-mark">CP</span><div><strong>CanadaCareerPilot</strong><small>Finance leadership career workspace</small></div></div><div class="top-actions"><span id="account-label">Not signed in</span><button id="signout" class="button secondary hidden">Sign out</button></div></header>
+    <main>
+      <section id="auth-screen" class="auth-wrap">
+        <div class="auth-card"><div class="eyebrow">PRIVATE SHARED WORKSPACE</div><h1>Your next finance leadership role in Canada.</h1><p class="muted">Sign in to access the job search, candidate profile and application tracker.</p>
+          <label>Email address<input id="email" type="email" autocomplete="email" placeholder="you@example.com" /></label>
+          <label>Password<input id="password" type="password" autocomplete="current-password" placeholder="At least 8 characters" /></label>
+          <div class="auth-actions"><button id="signin" class="button primary">Sign in</button><button id="signup" class="button secondary">Create account</button></div>
+          <p id="auth-message" class="notice">Supabase connection will be enabled after configuration.</p>
+        </div>
+      </section>
+      <section id="workspace" class="hidden">
+        <div class="welcome"><div><div class="eyebrow">CAREER COMMAND CENTRE</div><h1>Finance leadership opportunities</h1><p class="muted">Search, assess and track senior finance roles across Canada.</p></div><div class="profile-chip"><span class="avatar">OP</span><div><strong>Onkar Pathak</strong><small>Finance leadership candidate</small></div></div></div>
+        <nav class="tabs"><button class="tab active" data-tab="jobs">Job search</button><button class="tab" data-tab="profile">Candidate profile</button><button class="tab" data-tab="applications">Applications</button><button class="tab" data-tab="settings">Setup</button></nav>
+        <section id="tab-jobs" class="tab-panel">
+          <div class="filters card"><div class="section-head"><div><h2>Find your next role</h2><p class="muted">Search configured sources; salary and role filters are applied locally.</p></div><span class="pill">Canada-wide</span></div>
+            <div class="filter-grid"><label>Job title or keywords<input id="keywords" value="Finance Director" /></label><label>Location<input id="location" value="Canada" /></label><label>Minimum annual salary (CAD)<input id="salary" type="number" min="0" value="120000" /></label><label>Posted within<select id="age"><option value="30">30 days</option><option value="7">7 days</option><option value="14">14 days</option><option value="90">90 days</option></select></label></div>
+            <div class="role-picks"><label><input type="checkbox" checked value="Finance Director" /> Finance Director</label><label><input type="checkbox" checked value="Senior Director Finance" /> Senior Director Finance</label><label><input type="checkbox" checked value="VP Finance" /> VP Finance</label><label><input type="checkbox" checked value="Head of Finance" /> Head of Finance</label><label><input type="checkbox" checked value="Finance Transformation Director" /> Finance Transformation Director</label></div>
+            <div class="actions"><button id="search-jobs" class="button primary">Search jobs</button><span id="search-status" class="muted small">Job source setup is required before live results can be retrieved.</span></div>
+          </div>
+          <div class="results-head"><h2>Matching opportunities</h2><span id="result-count" class="muted">0 jobs</span></div><div id="job-results" class="empty card"><div class="empty-icon">⌕</div><h3>Ready to search</h3><p>Configure an approved job feed in Setup, then run your first live search.</p></div>
+        </section>
+        <section id="tab-profile" class="tab-panel hidden"><div class="card"><h2>Candidate profile</h2><p class="muted">Initial profile details for matching. Review and complete these before tailoring applications.</p><div class="profile-grid"><div><span class="field-label">Candidate</span><strong>Onkar Pathak</strong></div><div><span class="field-label">Current role</span><strong>Director – Finance, Deloitte India</strong></div><div><span class="field-label">Experience</span><strong>25+ years in finance</strong></div><div><span class="field-label">Education</span><strong>CIMA, M.Com, B.Com</strong></div><div><span class="field-label">Target geography</span><strong>All provinces and territories in Canada</strong></div><div><span class="field-label">Salary floor</span><strong>CAD 120,000 per year</strong></div></div><h3>Core capabilities</h3><div class="tag-list"><span>Finance governance</span><span>P&amp;L management</span><span>Finance transformation</span><span>Cash flow &amp; treasury</span><span>GAAP compliance</span><span>Transfer pricing</span><span>SAP</span><span>PeopleSoft</span><span>Power BI</span><span>Tableau</span><span>Qlik Sense</span><span>Excel automation</span></div><p class="notice">The master CV has not been uploaded to this new workspace. Add it after sign-in and confirm the details before using any AI tailoring.</p></div></section>
+        <section id="tab-applications" class="tab-panel hidden"><div class="card"><div class="section-head"><div><h2>Application tracker</h2><p class="muted">Track progress only after confirming the relevant action.</p></div><button id="add-application" class="button secondary">Add application</button></div><div id="application-list" class="empty compact">No applications recorded yet.</div></div></section>
+        <section id="tab-settings" class="tab-panel hidden"><div class="card"><h2>Workspace setup</h2><p class="muted">Configuration is managed through Vercel environment variables and Supabase. Never paste secret keys into this page or a public repository.</p><div class="setup-row"><div><strong>Supabase authentication and database</strong><p class="muted small">Connect using the public project URL and anon/publishable key.</p></div><span id="supabase-status" class="pill warning">Not configured</span></div><div class="setup-row"><div><strong>Live job search</strong><p class="muted small">Adzuna API credentials are required for the first live provider integration.</p></div><span class="pill warning">Not configured</span></div><div class="setup-row"><div><strong>Additional sources</strong><p class="muted small">Job Bank feed and other portals require separate approval, partner access or compliant feed methods. Coverage will be shown honestly.</p></div><span class="pill neutral">Planned</span></div><h3>Environment variables</h3><pre>SUPABASE_URL
+SUPABASE_ANON_KEY
+ADZUNA_APP_ID
+ADZUNA_APP_KEY</pre><p class="notice">Do not add credentials until the deployment instructions identify the exact Vercel fields. The Adzuna credentials must remain server-side.</p></div></section>
+      </section>
+    </main>
+    <footer>CanadaCareerPilot · Private workspace · Job availability and salary information must be verified with the employer.</footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,85 @@
+const $ = (id) => document.getElementById(id);
+let supabase = null;
+let currentUser = null;
+const config = window.CANADA_CAREER_PILOT_CONFIG || {};
+
+function showWorkspace(user) {
+  currentUser = user;
+  $('auth-screen').classList.add('hidden');
+  $('workspace').classList.remove('hidden');
+  $('signout').classList.remove('hidden');
+  $('account-label').textContent = user?.email || 'Signed in';
+}
+function showAuth(message) {
+  $('workspace').classList.add('hidden');
+  $('auth-screen').classList.remove('hidden');
+  $('signout').classList.add('hidden');
+  $('account-label').textContent = 'Not signed in';
+  if (message) $('auth-message').textContent = message;
+}
+
+async function init() {
+  if (config.supabaseUrl && config.supabaseAnonKey && window.supabase?.createClient) {
+    supabase = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+    $('supabase-status').textContent = 'Configured';
+    $('supabase-status').classList.remove('warning');
+    $('supabase-status').classList.add('success');
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) showWorkspace(session.user);
+    supabase.auth.onAuthStateChange((_event, session) => session?.user ? showWorkspace(session.user) : showAuth('Please sign in to continue.'));
+    $('auth-message').textContent = 'Sign in with your private workspace account.';
+  } else {
+    showAuth('Supabase is not connected yet. The application shell is deployed, but authentication must be configured before workspace access.');
+  }
+}
+
+$('signin').addEventListener('click', async () => {
+  if (!supabase) return showAuth('Supabase configuration is still pending.');
+  const email = $('email').value.trim(), password = $('password').value;
+  if (!email || !password) return showAuth('Enter your email and password.');
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) showAuth(error.message);
+});
+$('signup').addEventListener('click', async () => {
+  if (!supabase) return showAuth('Supabase configuration is still pending.');
+  const email = $('email').value.trim(), password = $('password').value;
+  if (!email || password.length < 8) return showAuth('Enter a valid email and a password of at least 8 characters.');
+  const { error } = await supabase.auth.signUp({ email, password });
+  showAuth(error ? error.message : 'Account request submitted. Check your email if confirmation is enabled, then sign in.');
+});
+$('signout').addEventListener('click', async () => { if (supabase) await supabase.auth.signOut(); showAuth('You have signed out.'); });
+
+document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === btn));
+  document.querySelectorAll('.tab-panel').forEach(x => x.classList.add('hidden'));
+  $('tab-' + btn.dataset.tab).classList.remove('hidden');
+}));
+$('search-jobs').addEventListener('click', async () => {
+  $('search-status').textContent = 'Checking configured job provider…';
+  $('job-results').innerHTML = '<div class="empty-icon">⌕</div><h3>Connecting to job search</h3><p>Live provider credentials are not yet configured.</p>';
+  try {
+    const params = new URLSearchParams({ what: $('keywords').value, where: $('location').value, salary: $('salary').value, max_days_old: $('age').value });
+    const response = await fetch('/api/jobs?' + params.toString());
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || 'Job provider is not configured.');
+    const jobs = result.jobs || [];
+    $('result-count').textContent = `${jobs.length} jobs`;
+    $('search-status').textContent = `Source: ${result.source || 'Configured provider'}`;
+    $('job-results').innerHTML = jobs.length ? jobs.map(job => `<article class="job-row"><h3>${escapeHtml(job.title)}</h3><p>${escapeHtml(job.company)} · ${escapeHtml(job.location)}</p><p>${job.salary_min ? 'CAD ' + Number(job.salary_min).toLocaleString() : 'Salary undisclosed'}</p><a href="${safeUrl(job.url)}" target="_blank" rel="noopener">View employer posting</a></article>`).join('') : '<div class="empty"><h3>No matching jobs found</h3><p>Try broadening your search or reviewing undisclosed-salary roles.</p></div>';
+  } catch (err) {
+    $('result-count').textContent = 'Not connected';
+    $('search-status').textContent = err.message;
+    $('job-results').innerHTML = `<div class="empty"><h3>Live job search is not configured yet</h3><p>${escapeHtml(err.message)}</p><p>Configure the provider credentials in Vercel to enable live results.</p></div>`;
+  }
+});
+$('add-application').addEventListener('click', () => {
+  const title = prompt('Job title?'); if (!title) return;
+  const company = prompt('Employer?'); if (!company) return;
+  const node = document.createElement('div'); node.className = 'setup-row';
+  const left = document.createElement('div'); const strong = document.createElement('strong'); strong.textContent = title; const p = document.createElement('p'); p.className = 'muted small'; p.textContent = company; left.append(strong,p);
+  const status = document.createElement('span'); status.className = 'pill neutral'; status.textContent = 'To review'; node.append(left,status);
+  const list = $('application-list'); if (list.classList.contains('empty')) list.innerHTML = ''; list.append(node);
+});
+function escapeHtml(value='') { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function safeUrl(value='') { try { const u = new URL(value); return ['https:','http:'].includes(u.protocol) ? u.href : '#'; } catch { return '#'; } }
+init();
