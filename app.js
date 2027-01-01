@@ -79,14 +79,14 @@ $('search-jobs').addEventListener('click', async () => {
   $('job-results').innerHTML = '<div class="empty-icon">⌕</div><h3>Searching finance leadership roles</h3><p>Checking available job feeds.</p>';
   try {
     const selectedRoles = [...document.querySelectorAll('.role-picks input[type="checkbox"]:checked')].map(x => x.value);
-    const params = new URLSearchParams({ what: $('keywords').value, where: $('location').value, salary: $('salary').value, max_days_old: $('age').value, roles: selectedRoles.join('|') });
+    const params = new URLSearchParams({ what: $('keywords').value, where: $('location').value, salary: $('salary').value, max_days_old: $('age').value, roles: selectedRoles.join('|'), visa_sponsorship: $('visa-sponsorship')?.checked ? '1' : '0' });
     const response = await fetch('/api/jobs?' + params.toString());
     const result = await response.json();
     if (!response.ok) throw new Error(result.message || 'Job provider is not configured.');
-    const jobs = result.jobs || [];
+    const jobs = (result.jobs || []).filter(job => isRelevantFinanceLeadershipTitle(job.title) && (!job.salary_min || Number(job.salary_min) >= Number($('salary').value || 0)) && (!$('visa-sponsorship')?.checked || job.visa_sponsorship === 'Likely' || job.visa_sponsorship === 'Confirmed'));
     $('result-count').textContent = `${jobs.length} matching jobs`;
     $('search-status').textContent = `Source: ${result.source || 'Configured provider'} · ${result.note || 'Role-relevant results'}`;
-    $('job-results').innerHTML = jobs.length ? jobs.map(job => `<article class="job-row"><h3>${escapeHtml(job.title)}</h3><p>${escapeHtml(job.company)} · ${escapeHtml(job.location)}</p><p>${job.salary_min ? 'CAD ' + Number(job.salary_min).toLocaleString() : 'Salary undisclosed'}${job.salary_max ? ' – CAD ' + Number(job.salary_max).toLocaleString() : ''}</p><p class="muted small">${escapeHtml(job.source || '')}${job.created ? ' · ' + escapeHtml(new Date(job.created).toLocaleDateString()) : ''}</p><a href="${safeUrl(job.url)}" target="_blank" rel="noopener">View employer posting</a></article>`).join('') : '<div class="empty"><h3>No matching leadership jobs found</h3><p>No results matched the selected senior finance titles. Try a longer posting window or review the role selections.</p></div>';
+    $('job-results').innerHTML = jobs.length ? jobs.map(job => `<article class="job-row"><h3>${escapeHtml(job.title)}</h3><p>${escapeHtml(job.company)} · ${escapeHtml(job.location)}</p><p>${job.salary_min ? 'CAD ' + Number(job.salary_min).toLocaleString() : 'Salary undisclosed'}${job.salary_max ? ' – CAD ' + Number(job.salary_max).toLocaleString() : ''}</p><p><strong>Visa sponsorship:</strong> ${escapeHtml(job.visa_sponsorship || 'Not mentioned')}</p><p class="muted small">${escapeHtml(job.source || '')}${job.created ? ' · ' + escapeHtml(new Date(job.created).toLocaleDateString()) : ''}</p><a href="${safeUrl(job.url)}" target="_blank" rel="noopener">View employer posting</a></article>`).join('') : '<div class="empty"><h3>No matching leadership jobs found</h3><p>No results matched the selected senior finance titles. Try a longer posting window or review the role selections.</p></div>';
   } catch (err) {
     $('result-count').textContent = 'Not connected';
     $('search-status').textContent = err.message;
@@ -101,6 +101,6 @@ $('add-application').addEventListener('click', () => {
   const status = document.createElement('span'); status.className = 'pill neutral'; status.textContent = 'To review'; node.append(left,status);
   const list = $('application-list'); if (list.classList.contains('empty')) list.innerHTML = ''; list.append(node);
 });
-function escapeHtml(value='') { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function isRelevantFinanceLeadershipTitle(title='') { const t=String(title).toLowerCase().replace(/[–—]/g,'-'); const allow=/(\bfinance director\b|\bdirector of finance\b|\bsenior director\b.*\bfinance\b|\bfinance\b.*\bsenior director\b|\bvp\b.*\bfinance\b|\bvice president\b.*\bfinance\b|\bhead of finance\b|\bfinance transformation director\b|\bchief financial officer\b|\bcfo\b)/i; const deny=/(\badmin(istrator|istration)?\b|\boffice manager\b|\bexecutive assistant\b|\bpersonal assistant\b|\breceptionist\b|\bclerk\b|\bbookkeeper\b|\baccounting assistant\b|\bfp&a manager\b|\bfinance manager\b|\baccounting manager\b)/i; return allow.test(t) && !deny.test(t); }\nfunction escapeHtml(value='') { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function safeUrl(value='') { try { const u = new URL(value); return ['https:','http:'].includes(u.protocol) ? u.href : '#'; } catch { return '#'; } }
 init();
